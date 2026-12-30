@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>{% block title %}NetGuard AI{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#040810;
+  --bg2:#080f1a;
+  --panel:#0a1628;
+  --panel2:#0d1f35;
+  --border:#1a3a5c;
+  --border2:#0e2540;
+  --cyan:#00e5ff;
+  --red:#ff2d55;
+  --green:#00ff88;
+  --amber:#ffb700;
+  --text:#c8e6ff;
+  --muted:#4a7a9b;
+  --font-mono:'Share Tech Mono',monospace;
+  --font:'Exo 2',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font);
+  font-size:14px;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* Animated grid bg */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,229,255,0.03) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* Scan line effect */
+body::after{
+  content:'';
+  position:fixed;
+  top:0;left:0;right:0;
+  height:3px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  animation:scan 4s linear infinite;
+  z-index:9999;
+  pointer-events:none;
+}
+@keyframes scan{from{top:0}to{top:100vh}}
+
+.app-shell{display:flex;min-height:100vh;position:relative;z-index:1}
+
+/* ── Sidebar ── */
+.sidebar{
+  width:240px;min-height:100vh;
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  position:fixed;top:0;left:0;bottom:0;
+  display:flex;flex-direction:column;
+  z-index:100;
+}
+
+.sidebar-brand{
+  padding:24px 20px;
+  border-bottom:1px solid var(--border);
+}
+.brand-icon{
+  font-size:28px;margin-bottom:8px;
+  filter:drop-shadow(0 0 8px var(--cyan));
+}
+.brand-name{
+  font-family:var(--font-mono);
+  font-size:18px;color:var(--cyan);
+  letter-spacing:0.1em;
+  text-shadow:0 0 20px rgba(0,229,255,0.5);
+}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:0.2em;text-transform:uppercase;margin-top:3px}
+
+.status-bar{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 20px;
+  background:rgba(0,255,136,0.05);
+  border-bottom:1px solid var(--border);
+  font-family:var(--font-mono);font-size:11px;color:var(--green);
+}
+.status-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 6px var(--green);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+.nav{flex:1;padding:16px 12px}
+.nav-section{margin-bottom:20px}
+.nav-section-label{
+  font-size:10px;color:var(--muted);
+  letter-spacing:0.2em;text-transform:uppercase;
+  padding:0 10px;margin-bottom:8px;
+}
+.nav-link{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 12px;
+  border-radius:6px;
+  color:var(--muted);
+  text-decoration:none;
+  font-size:13px;font-weight:600;
+  letter-spacing:0.05em;
+  transition:all 0.2s;
+  margin-bottom:2px;
+  border:1px solid transparent;
+  position:relative;
+}
+.nav-link:hover{
+  color:var(--cyan);
+  background:rgba(0,229,255,0.05);
+  border-color:rgba(0,229,255,0.15);
+}
+.nav-link.active{
+  color:var(--cyan);
+  background:rgba(0,229,255,0.08);
+  border-color:rgba(0,229,255,0.2);
+}
+.nav-link.active::before{
+  content:'';
+  position:absolute;left:0;top:25%;bottom:25%;
+  width:3px;border-radius:2px;
+  background:var(--cyan);
+  box-shadow:0 0 8px var(--cyan);
+}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+
+.sidebar-user{
+  padding:16px;
+  border-top:1px solid var(--border);
+}
+.user-card{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:12px;
+}
+.user-avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,var(--cyan),#0080ff);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:15px;color:#000;
+  margin-bottom:8px;
+  box-shadow:0 0 12px rgba(0,229,255,0.3);
+}
+.user-name{font-size:13px;font-weight:700;color:var(--text)}
+.user-role{font-size:10px;color:var(--muted);font-family:var(--font-mono);letter-spacing:0.1em}
+
+/* ── Main ── */
+.main{
+  margin-left:240px;
+  flex:1;
+  display:flex;flex-direction:column;
+}
+
+.topbar{
+  height:56px;
+  background:rgba(4,8,16,0.9);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;
+  padding:0 28px;
+  gap:16px;
+  backdrop-filter:blur(10px);
+  position:sticky;top:0;z-index:50;
+}
+.topbar-title{
+  font-family:var(--font-mono);
+  font-size:13px;color:var(--cyan);
+  letter-spacing:0.1em;
+  flex:1;
+}
+.topbar-time{
+  font-family:var(--font-mono);
+  font-size:12px;color:var(--muted);
+}
+
+.page-body{padding:28px;flex:1}
+
+/* ── Cards ── */
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:24px;
+  position:relative;
+  overflow:hidden;
+}
+.card::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  opacity:0.4;
+}
+.card-sm{padding:16px}
+
+/* ── Stat cards ── */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+
+.stat-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:20px;
+  position:relative;
+  overflow:hidden;
+  transition:border-color 0.2s;
+}
+.stat-card:hover{border-color:var(--cyan)}
+.stat-card.danger{border-left:3px solid var(--red)}
+.stat-card.safe{border-left:3px solid var(--green)}
+.stat-card.warn{border-left:3px solid var(--amber)}
+.stat-card.info{border-left:3px solid var(--cyan)}
+.stat-glow{
+  position:absolute;top:0;right:0;
+  width:80px;height:80px;
+  border-radius:50%;
+  opacity:0.08;
+  transform:translate(20px,-20px);
+}
+.stat-icon{font-size:24px;margin-bottom:10px}
+.stat-val{
+  font-family:var(--font-mono);
+  font-size:32px;font-weight:700;
+  line-height:1;margin-bottom:6px;
+}
+.stat-label{font-size:12px;color:var(--muted);letter-spacing:0.05em;text-transform:uppercase}
+
+/* ── Buttons ── */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 20px;border-radius:6px;
+  font-family:var(--font);font-size:13px;font-weight:700;
+  cursor:pointer;border:1px solid;
+  transition:all 0.2s;text-decoration:none;
+  letter-spacing:0.05em;text-transform:uppercase;
+}
+.btn-primary{
+  background:rgba(0,229,255,0.1);
+  border-color:var(--cyan);color:var(--cyan);
+}
+.btn-primary:hover{background:rgba(0,229,255,0.2);box-shadow:0 0 16px rgba(0,229,255,0.3)}
+
+.btn-danger{
+  background:rgba(255,45,85,0.1);
+  border-color:var(--red);color:var(--red);
+}
+.btn-danger:hover{background:rgba(255,45,85,0.2);box-shadow:0 0 16px rgba(255,45,85,0.3)}
+
+.btn-success{
+  background:rgba(0,255,136,0.1);
+  border-color:var(--green);color:var(--green);
+}
+.btn-success:hover{background:rgba(0,255,136,0.2)}
+
+.btn-full{width:100%;justify-content:center}
+.btn-lg{padding:14px 28px;font-size:14px}
+
+/* ── Inputs ── */
+.field{margin-bottom:16px}
+.field label{
+  display:block;
+  font-size:11px;font-weight:700;
+  color:var(--muted);letter-spacing:0.15em;text-transform:uppercase;
+  margin-bottom:6px;font-family:var(--font-mono);
+}
+.input{
+  width:100%;
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:10px 14px;
+  color:var(--text);
+  font-family:var(--font-mono);
+  font-size:13px;
+  outline:none;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+.input:focus{
+  border-color:var(--cyan);
+  box-shadow:0 0 0 3px rgba(0,229,255,0.1);
+}
+.input::placeholder{color:var(--muted)}
+
+/* ── Tables ── */
+.table-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--panel2)}
+th{
+  padding:12px 16px;text-align:left;
+  font-size:10px;font-weight:700;color:var(--muted);
+  letter-spacing:0.2em;text-transform:uppercase;
+  border-bottom:1px solid var(--border);
+  font-family:var(--font-mono);
+}
+td{
+  padding:12px 16px;
+  border-bottom:1px solid var(--border2);
+  font-family:var(--font-mono);font-size:12px;
+}
+tr:hover td{background:rgba(0,229,255,0.03)}
+tr:last-child td{border-bottom:none}
+
+/* ── Badges ── */
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 10px;border-radius:20px;
+  font-size:11px;font-weight:700;
+  letter-spacing:0.08em;text-transform:uppercase;
+  font-family:var(--font-mono);
+}
+.badge-red{background:rgba(255,45,85,0.15);border:1px solid rgba(255,45,85,0.3);color:var(--red)}
+.badge-green{background:rgba(0,255,136,0.12);border:1px solid rgba(0,255,136,0.25);color:var(--green)}
+.badge-amber{background:rgba(255,183,0,0.12);border:1px solid rgba(255,183,0,0.25);color:var(--amber)}
+.badge-cyan{background:rgba(0,229,255,0.12);border:1px solid rgba(0,229,255,0.25);color:var(--cyan)}
+
+/* ── Flash ── */
+.flashes{position:fixed;top:16px;right:16px;z-index:9000;display:flex;flex-direction:column;gap:8px}
+.flash{
+  padding:12px 18px;border-radius:8px;
+  font-size:13px;font-weight:600;
+  max-width:340px;
+  animation:slideIn 0.3s ease;
+  cursor:pointer;
+  font-family:var(--font-mono);
+}
+.flash.success{background:rgba(0,255,136,0.15);border:1px solid rgba(0,255,136,0.3);color:var(--green)}
+.flash.error{background:rgba(255,45,85,0.15);border:1px solid rgba(255,45,85,0.3);color:var(--red)}
+.flash.info{background:rgba(0,229,255,0.12);border:1px solid rgba(0,229,255,0.25);color:var(--cyan)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ── Alert overlay ── */
+#alarmOverlay{
+  display:none;
+  position:fixed;inset:0;
+  z-index:99999;
+  background:rgba(255,0,0,0.08);
+  animation:flashRed 0.5s ease infinite alternate;
+  pointer-events:none;
+}
+@keyframes flashRed{from{background:rgba(255,0,0,0.04)}to{background:rgba(255,0,0,0.18)}}
+
+#alarmBanner{
+  display:none;
+  position:fixed;top:0;left:0;right:0;
+  z-index:100000;
+  padding:16px;
+  background:linear-gradient(90deg,var(--red),#cc0033);
+  text-align:center;
+  font-family:var(--font-mono);font-size:15px;font-weight:700;
+  letter-spacing:0.2em;color:#fff;
+  animation:pulseText 1s ease infinite;
+  box-shadow:0 4px 40px rgba(255,0,0,0.6);
+}
+@keyframes pulseText{0%,100%{opacity:1}50%{opacity:0.8}}
+
+.alarm-dismiss{
+  display:inline-block;margin-left:20px;
+  cursor:pointer;pointer-events:all;
+  text-decoration:underline;font-size:12px;
+}
+
+/* ── Grid ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+
+/* ── Page header ── */
+.page-header{margin-bottom:24px}
+.page-header h1{
+  font-size:24px;font-weight:900;
+  font-family:var(--font-mono);
+  color:var(--cyan);
+  text-shadow:0 0 20px rgba(0,229,255,0.3);
+}
+.page-header p{color:var(--muted);font-size:13px;margin-top:4px}
+
+/* ── Section title ── */
+.section-title{
+  font-family:var(--font-mono);font-size:13px;
+  color:var(--cyan);letter-spacing:0.1em;
+  text-transform:uppercase;margin-bottom:16px;
+  padding-bottom:8px;
+  border-bottom:1px solid var(--border);
+}
+.divider{height:1px;background:var(--border);margin:20px 0}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- Alarm overlays -->
+<div id="alarmOverlay"></div>
+<div id="alarmBanner" id="alarmBanner">
+  ⚠️ DDOS ATTACK DETECTED — IMMEDIATE ACTION REQUIRED
+  <span class="alarm-dismiss" onclick="dismissAlarm()">[ DISMISS ]</span>
+</div>
+
+<!-- Flash messages -->
+<div class="flashes">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash {{ cat }}" onclick="this.remove()">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+{% if session.user_id %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">🛡️</div>
+      <div class="brand-name">NETGUARD</div>
+      <div class="brand-sub">AI Threat Detection</div>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-dot"></div>
+      SYSTEM ONLINE
+    </div>
+
+    <nav class="nav">
+      <div class="nav-section">
+        <div class="nav-section-label">Monitor</div>
+        <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint=='dashboard' %}active{% endif %}">
+          <span class="nav-icon">📊</span> Dashboard
+        </a>
+        <a href="{{ url_for('predict') }}" class="nav-link {% if request.endpoint=='predict' %}active{% endif %}">
+          <span class="nav-icon">🔍</span> Run Analysis
+        </a>
+        <a href="{{ url_for('suggestions') }}" class="nav-link {% if request.endpoint=='suggestions' %}active{% endif %}">
+          <span class="nav-icon">💡</span> Suggestions
+        </a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-label">Records</div>
+        <a href="{{ url_for('history') }}" class="nav-link {% if request.endpoint=='history' %}active{% endif %}">
+          <span class="nav-icon">📋</span> History
+        </a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-label">Account</div>
+        <a href="{{ url_for('logout') }}" class="nav-link">
+          <span class="nav-icon">⏏️</span> Logout
+        </a>
+      </div>
+    </nav>
+
+    <div class="sidebar-user">
+      <div class="user-card">
+        <div class="user-avatar">{{ session.username[0].upper() }}</div>
+        <div class="user-name">{{ session.username }}</div>
+        <div class="user-role">SEC_ANALYST</div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title">&gt; {% block topbar_title %}NETGUARD AI{% endblock %}</div>
+      <div class="topbar-time" id="liveClock"></div>
+    </div>
+    <div class="page-body">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% else %}
+  {% block auth_content %}{% endblock %}
+{% endif %}
+
+<!-- Alarm audio (Web Audio API generated) -->
+<audio id="alarmAudio" loop></audio>
+
+<script>
+// Live clock
+function updateClock(){
+  const n=new Date();
+  document.getElementById('liveClock').textContent=
+    n.toLocaleDateString()+' '+n.toLocaleTimeString();
+}
+setInterval(updateClock,1000); updateClock();
+
+// Flash auto-dismiss
+setTimeout(()=>{
+  document.querySelectorAll('.flash').forEach(el=>{
+    el.style.transition='opacity 0.4s';
+    el.style.opacity='0';
+    setTimeout(()=>el.remove(),400);
+  });
+},4500);
+
+// ── Alarm system ──────────────────────────────────────
+let alarmActive = false;
+let audioCtx = null;
+let alarmNodes = [];
+
+function generateAlarmSound(){
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+
+  // Stop previous
+  alarmNodes.forEach(n=>{try{n.stop()}catch(e){}});
+  alarmNodes=[];
+
+  function beep(freq,start,dur){
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.frequency.value = freq;
+    osc.type = 'sawtooth';
+    gain.gain.setValueAtTime(0,audioCtx.currentTime+start);
+    gain.gain.linearRampToValueAtTime(0.3,audioCtx.currentTime+start+0.01);
+    gain.gain.setValueAtTime(0.3,audioCtx.currentTime+start+dur-0.05);
+    gain.gain.linearRampToValueAtTime(0,audioCtx.currentTime+start+dur);
+    osc.start(audioCtx.currentTime+start);
+    osc.stop(audioCtx.currentTime+start+dur);
+    alarmNodes.push(osc);
+  }
+
+  // Repeating wail pattern
+  function wail(){
+    if(!alarmActive) return;
+    const t = audioCtx.currentTime;
+    for(let i=0;i<4;i++){
+      beep(880+i*110, i*0.18, 0.15);
+      beep(660, i*0.18+0.09, 0.08);
+    }
+    setTimeout(wail, 900);
+  }
+  wail();
+}
+
+function triggerAlarm(){
+  alarmActive = true;
+  document.getElementById('alarmOverlay').style.display='block';
+  document.getElementById('alarmBanner').style.display='block';
+  generateAlarmSound();
+  // Screen shake
+  document.body.style.animation='shake 0.4s ease 3';
+}
+
+function dismissAlarm(){
+  alarmActive = false;
+  document.getElementById('alarmOverlay').style.display='none';
+  document.getElementById('alarmBanner').style.display='none';
+  alarmNodes.forEach(n=>{try{n.stop()}catch(e){}});
+  alarmNodes=[];
+}
+
+// CSS shake
+const shakeStyle = document.createElement('style');
+shakeStyle.textContent=`@keyframes shake{
+  0%,100%{transform:translate(0,0)}
+  20%{transform:translate(-4px,2px)}
+  40%{transform:translate(4px,-2px)}
+  60%{transform:translate(-3px,1px)}
+  80%{transform:translate(3px,-1px)}
+}`;
+document.head.appendChild(shakeStyle);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

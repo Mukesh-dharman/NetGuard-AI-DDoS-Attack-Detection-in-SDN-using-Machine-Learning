@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Run Analysis — NetGuard AI{% endblock %}
+{% block topbar_title %}TRAFFIC ANALYSIS ENGINE{% endblock %}
+
+{% block head %}
+<style>
+.input-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.result-panel{
+  padding:28px;border-radius:12px;
+  border:2px solid;
+  text-align:center;
+  margin-bottom:24px;
+  position:relative;overflow:hidden;
+}
+.result-panel.attack{
+  border-color:var(--red);
+  background:rgba(255,45,85,0.08);
+}
+.result-panel.benign{
+  border-color:var(--green);
+  background:rgba(0,255,136,0.06);
+}
+.result-panel::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:2px;
+}
+.result-panel.attack::before{background:linear-gradient(90deg,transparent,var(--red),transparent)}
+.result-panel.benign::before{background:linear-gradient(90deg,transparent,var(--green),transparent)}
+
+.result-icon{font-size:52px;margin-bottom:12px;display:block}
+.result-label{
+  font-family:var(--font-mono);font-size:28px;font-weight:700;
+  letter-spacing:0.15em;text-transform:uppercase;
+}
+.result-conf{
+  font-family:var(--font-mono);font-size:14px;
+  color:var(--amber);margin-top:8px;
+}
+.result-sms{
+  margin-top:12px;font-size:13px;color:var(--muted);
+  font-family:var(--font-mono);
+}
+.threat-meter{
+  width:100%;height:10px;background:var(--panel2);
+  border-radius:5px;overflow:hidden;margin:16px 0;
+}
+.threat-fill{
+  height:100%;border-radius:5px;
+  transition:width 1s ease;
+}
+
+.section-label{
+  font-family:var(--font-mono);font-size:11px;
+  color:var(--cyan);letter-spacing:0.15em;text-transform:uppercase;
+  margin-bottom:12px;padding-bottom:6px;
+  border-bottom:1px solid var(--border);
+}
+
+.input-hint{
+  font-size:10px;color:var(--muted);
+  font-family:var(--font-mono);margin-top:3px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>// TRAFFIC ANALYZER</h1>
+  <p>Enter SDN flow metrics to detect DDoS attacks using AI</p>
+</div>
+
+{% if result %}
+<!-- Result panel -->
+<div class="result-panel {% if result.label == 'Malicious' %}attack{% else %}benign{% endif %}">
+  <span class="result-icon">{{ '🚨' if result.label == 'Malicious' else '✅' }}</span>
+  <div class="result-label" style="color:{{ '#ff2d55' if result.label == 'Malicious' else '#00ff88' }}">
+    {{ result.label }}
+  </div>
+  <div class="threat-meter">
+    <div class="threat-fill" id="threatFill"
+         style="width:{{ result.confidence }}%;background:{{ '#ff2d55' if result.label == 'Malicious' else '#00ff88' }}">
+    </div>
+  </div>
+  <div class="result-conf">⚡ Confidence: {{ result.confidence }}%</div>
+  {% if result.sms_sent %}
+    <div class="result-sms">📱 SMS alert sent to your registered phone</div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <form method="POST" id="analysisForm">
+
+    <!-- Network Layer -->
+    <div class="section-label">📡 Network Layer</div>
+    <div class="input-grid">
+      <div class="field">
+        <label>Switch ID</label>
+        <input type="number" step="any" name="switch" class="input" placeholder="e.g. 1" required/>
+        <div class="input-hint">SDN switch identifier</div>
+      </div>
+      <div class="field">
+        <label>Port Number</label>
+        <input type="number" step="any" name="port_no" class="input" placeholder="e.g. 3" required/>
+        <div class="input-hint">Physical port number</div>
+      </div>
+      <div class="field">
+        <label>Pair Flow</label>
+        <input type="number" step="any" name="Pairflow" class="input" placeholder="e.g. 2" required/>
+        <div class="input-hint">Bidirectional flow count</div>
+      </div>
+    </div>
+
+    <!-- Flow Metrics -->
+    <div class="section-label" style="margin-top:8px">📊 Flow Metrics</div>
+    <div class="input-grid">
+      <div class="field">
+        <label>Packet Count</label>
+        <input type="number" step="any" name="pktcount" class="input" placeholder="e.g. 1500" required/>
+        <div class="input-hint">Total packets in flow</div>
+      </div>
+      <div class="field">
+        <label>Byte Count</label>
+        <input type="number" step="any" name="bytecount" class="input" placeholder="e.g. 150000" required/>
+        <div class="input-hint">Total bytes in flow</div>
+      </div>
+      <div class="field">
+        <label>Flows</label>
+        <input type="number" step="any" name="flows" class="input" placeholder="e.g. 10" required/>
+        <div class="input-hint">Number of active flows</div>
+      </div>
+    </div>
+
+    <!-- Timing -->
+    <div class="section-label" style="margin-top:8px">⏱️ Timing</div>
+    <div class="input-grid">
+      <div class="field">
+        <label>Duration (s)</label>
+        <input type="number" step="any" name="dur" class="input" placeholder="e.g. 5.2" required/>
+        <div class="input-hint">Flow duration seconds</div>
+      </div>
+      <div class="field">
+        <label>Duration (ns)</label>
+        <input type="number" step="any" name="dur_nsec" class="input" placeholder="e.g. 432000" required/>
+        <div class="input-hint">Nanosecond component</div>
+      </div>
+      <div class="field">
+        <label>Packet Rate (pps)</label>
+        <input type="number" step="any" name="pktrate" class="input" placeholder="e.g. 288" required/>
+        <div class="input-hint">Packets per second</div>
+      </div>
+    </div>
+
+    <!-- Bandwidth -->
+    <div class="section-label" style="margin-top:8px">📶 Bandwidth</div>
+    <div class="input-grid">
+      <div class="field">
+        <label>TX Bytes</label>
+        <input type="number" step="any" name="tx_bytes" class="input" placeholder="e.g. 90000" required/>
+        <div class="input-hint">Transmitted bytes</div>
+      </div>
+      <div class="field">
+        <label>RX Bytes</label>
+        <input type="number" step="any" name="rx_bytes" class="input" placeholder="e.g. 60000" required/>
+        <div class="input-hint">Received bytes</div>
+      </div>
+      <div class="field">
+        <label>TX Kbps</label>
+        <input type="number" step="any" name="tx_kbps" class="input" placeholder="e.g. 720" required/>
+        <div class="input-hint">Transmit kilobits/sec</div>
+      </div>
+    </div>
+    <div style="max-width:33%;padding-right:7px">
+      <div class="field">
+        <label>RX Kbps</label>
+        <input type="number" step="any" name="rx_kbps" class="input" placeholder="e.g. 480" required/>
+        <div class="input-hint">Receive kilobits/sec</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:8px">
+      <button type="submit" class="btn btn-primary btn-lg" id="analyzeBtn">
+        🔍 ANALYZE TRAFFIC
+      </button>
+      <button type="button" class="btn btn-danger" onclick="fillSample('attack')">
+        ⚠ Load Attack Sample
+      </button>
+      <button type="button" class="btn btn-success" onclick="fillSample('benign')">
+        ✓ Load Benign Sample
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if result and result.label == 'Malicious' %}
+// Auto-trigger alarm for attack
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(triggerAlarm, 300);
+});
+{% endif %}
+
+function fillSample(type) {
+  const form = document.getElementById('analysisForm');
+  if (type === 'attack') {
+    const vals = {switch:'1',pktcount:'4777',bytecount:'5.09228e+06',dur:'10',dur_nsec:'7.11e+08',flows:'3',pktrate:'0',Pairflow:'0',port_no:'2',tx_bytes:'3753',rx_bytes:'1332',tx_kbps:'0',rx_kbps:'0'};
+    Object.keys(vals).forEach(k=>{ const el=form.elements[k]; if(el) el.value=vals[k]; });
+  } else {
+    const vals = {switch:'1',pktcount:'45304',bytecount:'4.82941e+07',dur:'100',dur_nsec:'7.16e+08',flows:'3',pktrate:'451',Pairflow:'0',port_no:'3',tx_bytes:'1.43929e+08',rx_bytes:'3917',tx_kbps:'0',rx_kbps:'0'};
+    Object.keys(vals).forEach(k=>{ const el=form.elements[k]; if(el) el.value=vals[k]; });
+  }
+}
+
+document.getElementById('analysisForm').addEventListener('submit', function(){
+  document.getElementById('analyzeBtn').innerHTML='<span style="display:inline-block;width:14px;height:14px;border:2px solid;border-top-color:transparent;border-radius:50%;animation:spin 0.6s linear infinite;margin-right:8px"></span>ANALYZING...';
+  document.getElementById('analyzeBtn').disabled = true;
+});
+const s=document.createElement('style');
+s.textContent='@keyframes spin{to{transform:rotate(360deg)}}';
+document.head.appendChild(s);
+</script>
+{% endblock %}

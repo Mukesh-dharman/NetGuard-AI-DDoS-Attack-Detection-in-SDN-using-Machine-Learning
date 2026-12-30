@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Login — NetGuard AI{% endblock %}
+
+{% block auth_content %}
+<style>
+.auth-page{
+  min-height:100vh;
+  background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+}
+.auth-page::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.03)1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,229,255,0.03)1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+}
+.radar{
+  position:absolute;
+  width:500px;height:500px;
+  border-radius:50%;
+  border:1px solid rgba(0,229,255,0.1);
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  animation:radar 4s linear infinite;
+}
+.radar::before{
+  content:'';
+  position:absolute;inset:30px;border-radius:50%;
+  border:1px solid rgba(0,229,255,0.07);
+}
+.radar::after{
+  content:'';
+  position:absolute;inset:80px;border-radius:50%;
+  border:1px solid rgba(0,229,255,0.05);
+}
+@keyframes radar{
+  0%{box-shadow:0 0 0 0 rgba(0,229,255,0.2)}
+  70%{box-shadow:0 0 0 40px rgba(0,229,255,0)}
+  100%{box-shadow:0 0 0 40px rgba(0,229,255,0)}
+}
+.auth-card{
+  width:420px;max-width:95vw;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:40px;
+  position:relative;z-index:2;
+}
+.auth-card::before{
+  content:'';position:absolute;
+  top:0;left:10%;right:10%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+}
+.auth-logo{text-align:center;margin-bottom:32px}
+.auth-logo .shield{font-size:44px;filter:drop-shadow(0 0 12px var(--cyan))}
+.auth-logo h1{
+  font-family:var(--font-mono);font-size:24px;
+  color:var(--cyan);letter-spacing:0.15em;
+  text-shadow:0 0 20px rgba(0,229,255,0.5);
+  margin-top:8px;
+}
+.auth-logo p{font-size:11px;color:var(--muted);letter-spacing:0.2em;text-transform:uppercase;margin-top:4px}
+
+.auth-footer{
+  text-align:center;margin-top:20px;
+  font-size:12px;color:var(--muted);font-family:var(--font-mono);
+}
+.auth-footer a{color:var(--cyan);text-decoration:none}
+.auth-footer a:hover{text-decoration:underline}
+
+.divider-line{
+  display:flex;align-items:center;gap:12px;margin:20px 0;
+}
+.divider-line span{font-size:11px;color:var(--muted);white-space:nowrap;font-family:var(--font-mono)}
+.divider-line::before,.divider-line::after{content:'';flex:1;height:1px;background:var(--border)}
+</style>
+
+<div class="auth-page">
+  <div class="radar"></div>
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="shield">🛡️</div>
+      <h1>NETGUARD</h1>
+      <p>DDoS Detection System</p>
+    </div>
+
+    <form method="POST">
+      <div class="field">
+        <label>Username</label>
+        <input type="text" name="username" class="input" placeholder="Enter username" required autofocus/>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" name="password" class="input" placeholder="Enter password" required/>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full btn-lg" style="margin-top:8px">
+        ⚡ AUTHENTICATE
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      No account? <a href="{{ url_for('register') }}">Register here</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

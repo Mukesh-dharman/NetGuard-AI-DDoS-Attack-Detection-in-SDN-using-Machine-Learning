@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — NetGuard AI{% endblock %}
+{% block topbar_title %}THREAT DASHBOARD{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>// THREAT OVERVIEW</h1>
+  <p>Real-time analysis summary for {{ session.username }}</p>
+</div>
+
+<!-- Stat cards -->
+<div class="stat-grid">
+  <div class="stat-card info">
+    <div class="stat-glow" style="background:var(--cyan)"></div>
+    <div class="stat-icon">📡</div>
+    <div class="stat-val" style="color:var(--cyan)">{{ total }}</div>
+    <div class="stat-label">Total Scans</div>
+  </div>
+  <div class="stat-card danger">
+    <div class="stat-glow" style="background:var(--red)"></div>
+    <div class="stat-icon">⚠️</div>
+    <div class="stat-val" style="color:var(--red)">{{ attacks }}</div>
+    <div class="stat-label">Attacks Detected</div>
+  </div>
+  <div class="stat-card safe">
+    <div class="stat-glow" style="background:var(--green)"></div>
+    <div class="stat-icon">✅</div>
+    <div class="stat-val" style="color:var(--green)">{{ benign }}</div>
+    <div class="stat-label">Benign Traffic</div>
+  </div>
+  <div class="stat-card warn">
+    <div class="stat-glow" style="background:var(--amber)"></div>
+    <div class="stat-icon">📊</div>
+    <div class="stat-val" style="color:var(--amber)">{{ rate }}%</div>
+    <div class="stat-label">Attack Rate</div>
+  </div>
+</div>
+
+<!-- Charts row -->
+<div class="grid-2" style="margin-bottom:24px">
+  <div class="card">
+    <div class="section-title">📈 Traffic Distribution</div>
+    <canvas id="donutChart" height="200"></canvas>
+  </div>
+  <div class="card">
+    <div class="section-title">📅 Detection Timeline</div>
+    <canvas id="lineChart" height="200"></canvas>
+  </div>
+</div>
+
+<!-- Bottom row -->
+<div class="grid-2">
+  <!-- Recent scans -->
+  <div class="card">
+    <div class="section-title">🔍 Recent Scans</div>
+    {% if recent %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Result</th><th>Confidence</th><th>SMS</th><th>Time</th></tr>
+        </thead>
+        <tbody>
+          {% for r in recent %}
+          <tr>
+            <td style="color:var(--muted)">{{ r['id'] }}</td>
+            <td>
+              {% if r['result'] == 'Malicious' %}
+                <span class="badge badge-red">⚠ ATTACK</span>
+              {% else %}
+                <span class="badge badge-green">✓ BENIGN</span>
+              {% endif %}
+            </td>
+            <td style="color:var(--amber)">{{ r['confidence'] }}%</td>
+            <td>
+              {% if r['sms_sent'] %}
+                <span class="badge badge-cyan">SENT</span>
+              {% else %}
+                <span style="color:var(--muted)">—</span>
+              {% endif %}
+            </td>
+            <td style="color:var(--muted)">{{ r['timestamp'][:16] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="color:var(--muted);font-family:var(--font-mono);font-size:13px">No scans yet. Run your first analysis.</p>
+    {% endif %}
+    <div style="margin-top:14px">
+      <a href="{{ url_for('predict') }}" class="btn btn-primary btn-sm" style="padding:8px 16px;font-size:12px">
+        + New Scan
+      </a>
+    </div>
+  </div>
+
+  <!-- Login history -->
+  <div class="card">
+    <div class="section-title">🔑 Recent Logins</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Status</th><th>IP</th><th>Time</th></tr>
+        </thead>
+        <tbody>
+          {% for l in logins %}
+          <tr>
+            <td>
+              {% if l['status'] == 'SUCCESS' %}
+                <span class="badge badge-green">✓ OK</span>
+              {% else %}
+                <span class="badge badge-red">✗ FAIL</span>
+              {% endif %}
+            </td>
+            <td style="color:var(--cyan)">{{ l['ip_address'] }}</td>
+            <td style="color:var(--muted)">{{ l['timestamp'][:16] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Donut chart
+const donut = document.getElementById('donutChart').getContext('2d');
+new Chart(donut, {
+  type: 'doughnut',
+  data: {
+    labels: ['Malicious', 'Benign'],
+    datasets: [{
+      data: [{{ attacks }}, {{ benign }}],
+      backgroundColor: ['rgba(255,45,85,0.7)','rgba(0,255,136,0.6)'],
+      borderColor: ['#ff2d55','#00ff88'],
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: {
+      legend: { labels: { color: '#c8e6ff', font: { family: 'Share Tech Mono', size: 12 } } }
+    }
+  }
+});
+
+// Line chart from API
+fetch('/api/chart-data').then(r=>r.json()).then(data=>{
+  const dates = [...new Set(data.map(d=>d.d))].sort().slice(-14);
+  const malData = dates.map(d=>{
+    const r=data.find(x=>x.d===d&&x.result==='Malicious'); return r?r.cnt:0;
+  });
+  const benData = dates.map(d=>{
+    const r=data.find(x=>x.d===d&&x.result==='Benign'); return r?r.cnt:0;
+  });
+
+  const ctx = document.getElementById('lineChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: dates,
+      datasets: [
+        {
+          label: 'Malicious',
+          data: malData,
+          borderColor: '#ff2d55',
+          backgroundColor: 'rgba(255,45,85,0.1)',
+          fill: true, tension: 0.4, pointBackgroundColor: '#ff2d55'
+        },
+        {
+          label: 'Benign',
+          data: benData,
+          borderColor: '#00ff88',
+          backgroundColor: 'rgba(0,255,136,0.08)',
+          fill: true, tension: 0.4, pointBackgroundColor: '#00ff88'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { ticks: { color: '#4a7a9b', font: { family: 'Share Tech Mono', size: 10 } }, grid: { color: 'rgba(26,58,92,0.4)' } },
+        y: { ticks: { color: '#4a7a9b', font: { family: 'Share Tech Mono', size: 10 } }, grid: { color: 'rgba(26,58,92,0.4)' } }
+      },
+      plugins: { legend: { labels: { color: '#c8e6ff', font: { family: 'Share Tech Mono', size: 12 } } } }
+    }
+  });
+});
+</script>
+{% endblock %}

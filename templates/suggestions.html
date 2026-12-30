@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Suggestions — NetGuard AI{% endblock %}
+{% block topbar_title %}SECURITY RECOMMENDATIONS{% endblock %}
+
+{% block content %}
+<style>
+.tip-card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:22px;
+  transition:all 0.2s;
+  position:relative;overflow:hidden;
+}
+.tip-card:hover{border-color:var(--cyan);transform:translateY(-2px)}
+.tip-card.critical{border-left:3px solid var(--red)}
+.tip-card.high{border-left:3px solid var(--amber)}
+.tip-card.medium{border-left:3px solid var(--cyan)}
+.tip-card.info{border-left:3px solid #9b59b6}
+.tip-icon{font-size:28px;margin-bottom:12px}
+.tip-title{font-family:var(--font-mono);font-size:14px;font-weight:700;margin-bottom:8px;color:var(--text)}
+.tip-body{font-size:13px;color:var(--muted);line-height:1.7}
+.tip-tag{
+  display:inline-block;margin-top:12px;
+  padding:3px 10px;border-radius:20px;
+  font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;
+  font-family:var(--font-mono);
+}
+
+.feature-strip{
+  background:linear-gradient(135deg,rgba(0,229,255,0.05),rgba(0,128,255,0.05));
+  border:1px solid rgba(0,229,255,0.15);
+  border-radius:10px;padding:24px;margin-bottom:24px;
+  display:flex;align-items:center;gap:20px;
+}
+.feature-strip-icon{font-size:36px;flex-shrink:0}
+.feature-strip h2{font-family:var(--font-mono);font-size:16px;color:var(--cyan);margin-bottom:6px}
+.feature-strip p{font-size:13px;color:var(--muted);line-height:1.6}
+</style>
+
+<div class="page-header">
+  <h1>// SECURITY RECOMMENDATIONS</h1>
+  <p>Actionable steps to defend against DDoS attacks based on model analysis</p>
+</div>
+
+<div class="feature-strip">
+  <div class="feature-strip-icon">🛡️</div>
+  <div>
+    <h2>AI-POWERED THREAT ANALYSIS</h2>
+    <p>NetGuard AI uses Random Forest classification trained on SDN network data to detect DDoS patterns with high accuracy. Below are best-practice recommendations to strengthen your network defenses.</p>
+  </div>
+</div>
+
+<!-- Section: Immediate actions -->
+<div class="section-title" style="margin-bottom:16px">🚨 Immediate Response Actions</div>
+<div class="grid-3" style="margin-bottom:24px">
+  <div class="tip-card critical">
+    <div class="tip-icon">🔒</div>
+    <div class="tip-title">Block Suspicious IPs Instantly</div>
+    <div class="tip-body">When malicious traffic is detected, immediately blacklist the source IP on the SDN controller. Use OpenFlow rules to drop packets at the ingress switch.</div>
+    <span class="tip-tag" style="background:rgba(255,45,85,0.15);color:var(--red);border:1px solid rgba(255,45,85,0.3)">CRITICAL</span>
+  </div>
+  <div class="tip-card critical">
+    <div class="tip-icon">⚡</div>
+    <div class="tip-title">Rate Limit High-Volume Flows</div>
+    <div class="tip-body">Deploy rate-limiting rules for flows exceeding normal pktrate thresholds. The model flags flows above ~500 pps as high-risk. Configure OpenFlow meters accordingly.</div>
+    <span class="tip-tag" style="background:rgba(255,45,85,0.15);color:var(--red);border:1px solid rgba(255,45,85,0.3)">CRITICAL</span>
+  </div>
+  <div class="tip-card high">
+    <div class="tip-icon">📡</div>
+    <div class="tip-title">Enable Flow Monitoring Alerts</div>
+    <div class="tip-body">Configure your SDN controller to push flow statistics every 1-5 seconds. Continuous monitoring enables early detection before attack impact escalates.</div>
+    <span class="tip-tag" style="background:rgba(255,183,0,0.15);color:var(--amber);border:1px solid rgba(255,183,0,0.3)">HIGH</span>
+  </div>
+</div>
+
+<!-- Section: Network defense -->
+<div class="section-title" style="margin-bottom:16px">🌐 Network Defense Strategies</div>
+<div class="grid-3" style="margin-bottom:24px">
+  <div class="tip-card high">
+    <div class="tip-icon">🔄</div>
+    <div class="tip-title">Traffic Scrubbing Centers</div>
+    <div class="tip-body">Route suspicious traffic through dedicated scrubbing infrastructure. Clean traffic is re-injected while malicious packets are silently dropped, preserving service availability.</div>
+    <span class="tip-tag" style="background:rgba(255,183,0,0.15);color:var(--amber);border:1px solid rgba(255,183,0,0.3)">HIGH</span>
+  </div>
+  <div class="tip-card medium">
+    <div class="tip-icon">🗺️</div>
+    <div class="tip-title">Anycast Network Diffusion</div>
+    <div class="tip-body">Distribute incoming traffic across multiple Points of Presence. This spreads attack volume so no single node is overwhelmed. Combine with geo-blocking for source regions.</div>
+    <span class="tip-tag" style="background:rgba(0,229,255,0.12);color:var(--cyan);border:1px solid rgba(0,229,255,0.25)">MEDIUM</span>
+  </div>
+  <div class="tip-card medium">
+    <div class="tip-icon">🧱</div>
+    <div class="tip-title">Stateful Firewall Rules</div>
+    <div class="tip-body">Deploy next-gen stateful firewalls that can track TCP connection state, detect SYN floods, and enforce connection limits per source IP per second.</div>
+    <span class="tip-tag" style="background:rgba(0,229,255,0.12);color:var(--cyan);border:1px solid rgba(0,229,255,0.25)">MEDIUM</span>
+  </div>
+</div>
+
+<!-- Section: SDN specific -->
+<div class="section-title" style="margin-bottom:16px">⚙️ SDN-Specific Countermeasures</div>
+<div class="grid-2" style="margin-bottom:24px">
+  <div class="tip-card medium">
+    <div class="tip-icon">🎛️</div>
+    <div class="tip-title">Controller Plane Protection</div>
+    <div class="tip-body">The SDN controller is a single point of failure. Protect it by: limiting the rate of Packet-In messages, using a dedicated management network, enabling mutual TLS between switches and controller, and deploying redundant controller instances (ONOS HA, Floodlight clusters).</div>
+    <span class="tip-tag" style="background:rgba(0,229,255,0.12);color:var(--cyan);border:1px solid rgba(0,229,255,0.25)">MEDIUM</span>
+  </div>
+  <div class="tip-card medium">
+    <div class="tip-icon">📊</div>
+    <div class="tip-title">Proactive Flow Rule Installation</div>
+    <div class="tip-body">Pre-install forwarding rules for known benign traffic patterns. This reduces Packet-In overhead during attacks and limits the attack surface of the control plane. Use idle/hard timeout tuning to manage flow table bloat.</div>
+    <span class="tip-tag" style="background:rgba(0,229,255,0.12);color:var(--cyan);border:1px solid rgba(0,229,255,0.25)">MEDIUM</span>
+  </div>
+</div>
+
+<!-- Model insights -->
+<div class="section-title" style="margin-bottom:16px">🤖 Model Feature Insights</div>
+<div class="card">
+  <div class="grid-4">
+    {% for feat, desc, color in [
+      ('pktrate','Packets/sec is the top indicator of volumetric DDoS. Attack flows show values 10-100x normal.','var(--red)'),
+      ('bytecount','High byte count combined with short duration signals flood attacks targeting bandwidth.','var(--amber)'),
+      ('flows','Unusual spike in concurrent flows from one switch port is a DDoS signature.','var(--cyan)'),
+      ('tx_kbps','Asymmetric TX vs RX kbps ratio indicates amplification or reflection attacks.','var(--green)'),
+      ('dur','Very short duration (< 0.5s) flows at high volume are typical of UDP/ICMP floods.','var(--red)'),
+      ('pktcount','Total packet count per flow — attack flows have abnormally high counts.','var(--amber)'),
+      ('Pairflow','Low pairflow count with high pktrate = one-directional flood attack signature.','var(--cyan)'),
+      ('rx_kbps','High receive bandwidth with low transmit = victim-side reflection attack.','var(--green)')
+    ] %}
+    <div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:14px">
+      <div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:{{color}};margin-bottom:6px">{{ feat }}</div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.5">{{ desc }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Info tips -->
+<div class="section-title" style="margin-bottom:16px;margin-top:24px">📚 Best Practices</div>
+<div class="grid-3">
+  <div class="tip-card info">
+    <div class="tip-icon">📱</div>
+    <div class="tip-title">SMS Alert Configuration</div>
+    <div class="tip-body">Ensure your Twilio credentials are set as environment variables. Register your phone number in your profile to receive instant SMS alerts when attacks are detected.</div>
+    <span class="tip-tag" style="background:rgba(155,89,182,0.15);color:#c39bd3;border:1px solid rgba(155,89,182,0.3)">INFO</span>
+  </div>
+  <div class="tip-card info">
+    <div class="tip-icon">📁</div>
+    <div class="tip-title">Regular Model Retraining</div>
+    <div class="tip-body">DDoS attack patterns evolve. Retrain the Random Forest model quarterly with new labeled data. Export prediction history as CSV for labeling and model updating.</div>
+    <span class="tip-tag" style="background:rgba(155,89,182,0.15);color:#c39bd3;border:1px solid rgba(155,89,182,0.3)">INFO</span>
+  </div>
+  <div class="tip-card info">
+    <div class="tip-icon">📝</div>
+    <div class="tip-title">Maintain Incident Log</div>
+    <div class="tip-body">Review prediction history regularly. Download CSV exports for offline analysis. Login history helps identify unauthorized access attempts alongside network threats.</div>
+    <span class="tip-tag" style="background:rgba(155,89,182,0.15);color:#c39bd3;border:1px solid rgba(155,89,182,0.3)">INFO</span>
+  </div>
+</div>
+{% endblock %}
